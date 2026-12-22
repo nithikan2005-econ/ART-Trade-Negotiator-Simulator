@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ART Trade Negotiator Simulator | Econ 408</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --green: #16a34a;
+      --red: #dc2626;
+      --amber: #d97706;
+    }
+    * { box-sizing: border-box; font-family: 'Noto Sans Thai', sans-serif; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .container {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 20px 16px 48px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+    .hidden { display: none !important; }
+    h1 { font-size: 1.45rem; margin: 0 0 6px; color: var(--text); }
+    h2 { font-size: 1.1rem; margin: 0 0 12px; color: var(--text); }
+    p.sub { color: var(--muted); font-size: 0.92rem; margin: 0 0 16px; }
+    .badge {
+      display: inline-block;
+      background: #eff6ff;
+      color: var(--primary);
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    label { display: block; font-size: 0.9rem; font-weight: 500; margin-bottom: 6px; }
+    input[type="text"], textarea, input[type="password"] {
+      width: 100%;
+      padding: 11px 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.95rem;
+      margin-bottom: 12px;
+      outline: none;
+    }
+    input:focus, textarea:focus { border-color: var(--primary); }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 16px;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .btn-primary { background: var(--primary); color: #fff; width: 100%; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-outline {
+      background: #fff;
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 0.85rem;
+      padding: 7px 12px;
+    }
+    .btn-outline:hover { background: #f1f5f9; }
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .slider-row {
+      padding: 12px 0;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .slider-row:last-child { border-bottom: none; }
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.9rem;
+      margin-bottom: 4px;
+    }
+    .slider-head .hs { color: var(--muted); font-size: 0.8rem; }
+    .slider-val {
+      font-weight: 700;
+      color: var(--primary);
+      font-size: 0.92rem;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    @media (min-width: 600px) {
+      .kpi-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+    .kpi {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+    .kpi .label { font-size: 0.78rem; color: var(--muted); }
+    .kpi .num { font-size: 1.15rem; font-weight: 700; margin-top: 2px; }
+    .pos { color: var(--green); }
+    .neg { color: var(--red); }
+    .chart-box { position: relative; height: 240px; width: 100%; margin-top: 8px; }
+    .rating-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin: 10px 0 14px;
+    }
+    @media (min-width: 520px) {
+      .rating-grid { grid-template-columns: repeat(10, 1fr); }
+    }
+    .rate-btn {
+      padding: 10px 0;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #fff;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .rate-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .note-box {
+      background: #f0f9ff;
+      border-left: 4px solid var(--primary);
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      margin-top: 12px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; margin-top: 8px; }
+    th, td { padding: 8px 6px; border-bottom: 1px solid var(--border); text-align: right; }
+    th:first-child, td:first-child { text-align: left; }
+    .footer {
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 18px;
+    }
+    .admin-link {
+      color: #94a3b8;
+      text-decoration: underline;
+      cursor: pointer;
+      margin-left: 8px;
+    }
+    .success-msg {
+      background: #f0fdf4;
+      color: #15803d;
+      border: 1px solid #bbf7d0;
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      margin-top: 10px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- 1. หน้าลงชื่อเข้าใช้งาน -->
+  <div id="gateSection" class="card" style="margin-top: 40px;">
+    <span class="badge">Econ 408 • Decision Support System</span>
+    <h1>ART Trade Negotiator Simulator</h1>
+    <p class="sub">จำลองผลกระทบการลดภาษีนำเข้าสินค้าเกษตรไทย–สหรัฐฯ (เนื้อสุกรและพืชอาหารสัตว์) ต่อผู้บริโภค เกษตรกร รายได้รัฐ และสวัสดิการสุทธิ</p>
+    <label for="userName">กรุณากรอกชื่อ – นามสกุล ก่อนเริ่มใช้งาน *</label>
+    <input type="text" id="userName" placeholder="เช่น นางสาวสมใจ ใจดี" />
+    <label for="userCode">รหัสนักศึกษา (ไม่บังคับ)</label>
+    <input type="text" id="userCode" placeholder="เช่น 671610xxx" />
+    <button class="btn btn-primary" onclick="enterApp()">เข้าสู่ระบบจำลอง →</button>
+    <p id="gateError" style="color:var(--red); font-size:0.84rem; margin:8px 0 0;" class="hidden">กรุณากรอกชื่อ–นามสกุลก่อนเข้าใช้งาน</p>
+  </div>
+
+  <!-- 2. หน้าหลัก DSS (หน้าเดียวจบ กระชับ ไม่มีแถบข้าง) -->
+  <div id="mainApp" class="hidden">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <div>
+          <span class="badge">ผู้ใช้งาน: <span id="displayUser">-</span></span>
+          <h1>จำลองการลดภาษีนำเข้า (ART)</h1>
+        </div>
+        <button class="btn btn-outline" onclick="resetDefaults()">รีเซ็ตค่าเริ่มต้น</button>
+      </div>
+      <p class="sub" style="margin-bottom:10px;">เลือกรูปแบบนโยบายหรือเลื่อนแถบปรับ <b>% การลดภาษีนำเข้า</b> แยกตามสินค้า เพื่อดูผลกระทบแบบทันที</p>
+
+      <div class="presets">
+        <button class="btn btn-outline" onclick="applyPreset(50)">ลดทุกตัว 50%</button>
+        <button class="btn btn-outline" onclick="applyPreset(100)">ลดเหลือ 0% ทั้งหมด</button>
+        <button class="btn btn-outline" onclick="applySplitPreset()">แยกแพ็กเกจ (ลดเฉพาะอาหารสัตว์)</button>
+      </div>
+
+      <div id="slidersContainer"></div>
+    </div>
+
+    <!-- สรุปผลลัพธ์ KPI -->
+    <div class="card">
+      <h2>ผลกระทบต่อสวัสดิการทางเศรษฐกิจ (ล้านบาท)</h2>
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="label">ส่วนเกินผู้บริโภค (ΔCS)</div>
+          <div class="num pos" id="kpiCS">+0.00</div>
+        </div>
+        <div class="kpi">
+          <div class="label">ส่วนเกินผู้ผลิต (ΔPS)</div>
+          <div class="num neg" id="kpiPS">0.00</div>
+        </div>
+        <div class="kpi">
+          <div class="label">รายได้ภาษีรัฐ (ΔTR)</div>
+          <div class="num neg" id="kpiTR">0.00</div>
+        </div>
+        <div class="kpi">
+          <div class="label">สวัสดิการสุทธิ (ΔW)</div>
+          <div class="num" id="kpiW">0.00</div>
+        </div>
+      </div>
+
+      <div class="chart-box">
+        <canvas id="welfareChart"></canvas>
+      </div>
+
+      <div class="note-box" id="insightBox"></div>
+    </div>
+
+    <!-- ตารางสรุปรายสินค้า -->
+    <div class="card">
+      <h2>รายละเอียดรายสินค้า</h2>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>สินค้า (HS)</th>
+              <th>ภาษีเดิม→ใหม่</th>
+              <th>ΔCS</th>
+              <th>ΔPS</th>
+              <th>ΔTR</th>
+              <th>ΔW สุทธิ</th>
+            </tr>
+          </thead>
+          <tbody id="detailBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ขั้นสุดท้าย: แบบประเมิน 1-10 -->
+    <div class="card">
+      <h2>ประเมินความพึงพอใจและการใช้งาน (1–10)</h2>
+      <p class="sub" style="margin-bottom:6px;">ช่วยประเมินระบบจำลองนี้เพื่อใช้ประกอบวิชา Econ 408 (1 = ควรปรับปรุง, 10 = ดีมาก)</p>
+      <div class="rating-grid" id="ratingButtons"></div>
+      <label for="userComment">ข้อเสนอแนะเพิ่มเติม (ไม่บังคับ)</label>
+      <textarea id="userComment" rows="2" placeholder="พิมพ์ความคิดเห็นหรือข้อเสนอแนะสั้นๆ..."></textarea>
+      <button class="btn btn-primary" onclick="submitEvaluation()">ส่งผลการประเมิน</button>
+      <div id="evalSuccess" class="success-msg hidden">บันทึกผลการประเมินเรียบร้อยแล้ว ขอบคุณมากครับ!</div>
+    </div>
+  </div>
+
+  <!-- 3. หน้า Admin (ดูรายชื่อและคะแนนได้คนเดียว) -->
+  <div id="adminPanel" class="card hidden">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+      <h2>รายชื่อผู้ใช้งานและผลประเมิน (Admin)</h2>
+      <button class="btn btn-outline" onclick="closeAdmin()">กลับหน้าหลัก</button>
+    </div>
+    <p class="sub" id="adminSummary">ทั้งหมด 0 คน | คะแนนเฉลี่ย: -</p>
+    <div style="display:flex; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
+      <button class="btn btn-outline" onclick="exportCSV()">ดาวน์โหลด CSV</button>
+      <button class="btn btn-outline" style="color:var(--red);" onclick="clearRecords()">ล้างข้อมูลทั้งหมด</button>
+    </div>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>ชื่อ–นามสกุล</th>
+            <th>รหัส นศ.</th>
+            <th>คะแนน</th>
+            <th>ข้อเสนอแนะ</th>
+            <th>เวลา</th>
+          </tr>
+        </thead>
+        <tbody id="adminTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="footer">
+    ผู้จัดทำ: นางสาว นิธิกานต์ ราชชาลี (671610207) | คณะเศรษฐศาสตร์ มหาวิทยาลัยเชียงใหม่
+    <span class="admin-link" onclick="openAdmin()">Admin</span>
+  </div>
+</div>
+
+<script>
+  // ข้อมูลฐานและผลจำลองอ้างอิงจากรายงานบทที่ 4 (เปรียบเทียบที่ 50% และ 100%)
+  const PRODUCTS = [
+    {
+      hs: "0203.29",
+      name: "เนื้อสุกรแช่แข็งอื่นๆ",
+      t0: 40.0,
+      cs50: 1642.65, ps50: -1525.65, tr50: -114.28, w50: 2.72,
+      cs100: 3302.99, ps100: -3044.99, tr100: -357.82, w100: -99.82
+    },
+    {
+      hs: "0206.49",
+      name: "เครื่องในสุกรแช่แข็ง",
+      t0: 30.0,
+      cs50: 510.11, ps50: -260.11, tr50: -248.78, w50: 1.22,
+      cs100: 1053.30, ps100: -518.41, tr100: -686.62, w100: -151.73
+    },
+    {
+      hs: "1005.90",
+      name: "ข้าวโพดเลี้ยงสัตว์",
+      t0: 20.0,
+      cs50: 788.57, ps50: -493.39, tr50: -333.80, w50: -38.62,
+      cs100: 1600.97, ps100: -984.75, tr100: -920.56, w100: -304.34
+    },
+    {
+      hs: "2304.00",
+      name: "กากถั่วเหลือง",
+      t0: 4.0,
+      cs50: 449.70, ps50: -133.69, tr50: -326.61, w50: -10.60,
+      cs100: 904.07, ps100: -267.22, tr100: -700.42, w100: -63.57
+    },
+    {
+      hs: "1001.99",
+      name: "ข้าวสาลีอาหารสัตว์",
+      t0: 5.0,
+      cs50: 167.92, ps50: -0.77, tr50: -173.65, w50: -6.50,
+      cs100: 339.58, ps100: -1.54, tr100: -380.83, w100: -42.79
+    }
+  ];
+
+  // รหัสผ่านสำหรับเข้าหน้า Admin (เปลี่ยนได้ตรงนี้)
+  const ADMIN_PASS = "751408";
+  const STORAGE_KEY = "art_dss_evaluations_v1";
+
+  let cuts = [50, 50, 50, 50, 50];
+  let selectedScore = null;
+  let currentUser = { name: "", code: "" };
+  let chartInstance = null;
+
+  // คำนวณแบบ Quadratic Interpolation ให้ตรงทั้ง 0%, 50%, 100%
+  function interpQuad(x, y50, y100) {
+    const r = x / 50; // 0 to 2
+    if (r === 0) return 0;
+    const a = (y100 - 2 * y50) / 2;
+    const b = y50 - a;
+    return a * r * r + b * r;
+  }
+
+  function enterApp() {
+    const name = document.getElementById("userName").value.trim();
+    const code = document.getElementById("userCode").value.trim();
+    const err = document.getElementById("gateError");
+    if (!name) {
+      err.classList.remove("hidden");
+      return;
+    }
+    err.classList.add("hidden");
+    currentUser = { name, code };
+    document.getElementById("displayUser").textContent = name;
+    document.getElementById("gateSection").classList.add("hidden");
+    document.getElementById("mainApp").classList.remove("hidden");
+    initSliders();
+    initRatingButtons();
+    updateSimulation();
+  }
+
+  function initSliders() {
+    const box = document.getElementById("slidersContainer");
+    box.innerHTML = PRODUCTS.map((p, i) => `
+      <div class="slider-row">
+        <div class="slider-head">
+          <div><b>${p.name}</b> <span class="hs">(${p.hs} • ภาษีฐาน ${p.t0}%)</span></div>
+          <div class="slider-val" id="val-${i}">ลด ${cuts[i]}% (เหลือ ${(p.t0 * (1 - cuts[i]/100)).toFixed(1)}%)</div>
+        </div>
+        <input type="range" min="0" max="100" step="5" value="${cuts[i]}" id="slider-${i}" oninput="onSlide(${i}, this.value)" />
+      </div>
+    `).join("");
+  }
+
+  function onSlide(index, value) {
+    cuts[index] = Number(value);
+    const p = PRODUCTS[index];
+    const newT = (p.t0 * (1 - cuts[index]/100)).toFixed(1);
+    document.getElementById(`val-${index}`).textContent = `ลด ${cuts[index]}% (เหลือ ${newT}%)`;
+    updateSimulation();
+  }
+
+  function applyPreset(percent) {
+    cuts = PRODUCTS.map(() => percent);
+    syncSliders();
+  }
+
+  function applySplitPreset() {
+    // ตรึงเนื้อสุกรและเครื่องใน, ลดเฉพาะพืชอาหารสัตว์
+    cuts = [0, 0, 25, 50, 50];
+    syncSliders();
+  }
+
+  function resetDefaults() {
+    cuts = [50, 50, 50, 50, 50];
+    syncSliders();
+  }
+
+  function syncSliders() {
+    PRODUCTS.forEach((p, i) => {
+      const s = document.getElementById(`slider-${i}`);
+      if (s) s.value = cuts[i];
+      const lbl = document.getElementById(`val-${i}`);
+      if (lbl) lbl.textContent = `ลด ${cuts[i]}% (เหลือ ${(p.t0 * (1 - cuts[i]/100)).toFixed(1)}%)`;
+    });
+    updateSimulation();
+  }
+
+  function fmt(n) {
+    const sign = n > 0 ? "+" : "";
+    return sign + n.toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function updateSimulation() {
+    let sumCS = 0, sumPS = 0, sumTR = 0, sumW = 0;
+    const rows = [];
+
+    PRODUCTS.forEach((p, i) => {
+      const c = cuts[i];
+      const cs = interpQuad(c, p.cs50, p.cs100);
+      const ps = interpQuad(c, p.ps50, p.ps100);
+      const tr = interpQuad(c, p.tr50, p.tr100);
+      const w = cs + ps + tr;
+      sumCS += cs; sumPS += ps; sumTR += tr; sumW += w;
+
+      const tNew = (p.t0 * (1 - c/100)).toFixed(1);
+      rows.push(`
+        <tr>
+          <td><b>${p.name}</b><br><span style="color:var(--muted);font-size:0.75rem;">${p.hs}</span></td>
+          <td>${p.t0.toFixed(1)}% → ${tNew}%</td>
+          <td class="pos">${fmt(cs)}</td>
+          <td class="neg">${fmt(ps)}</td>
+          <td class="neg">${fmt(tr)}</td>
+          <td class="${w >= 0 ? 'pos' : 'neg'}"><b>${fmt(w)}</b></td>
+        </tr>
+      `);
+    });
+
+    document.getElementById("kpiCS").textContent = fmt(sumCS);
+    document.getElementById("kpiPS").textContent = fmt(sumPS);
+    document.getElementById("kpiTR").textContent = fmt(sumTR);
+    const wEl = document.getElementById("kpiW");
+    wEl.textContent = fmt(sumW);
+    wEl.className = "num " + (sumW >= 0 ? "pos" : "neg");
+
+    document.getElementById("detailBody").innerHTML = rows.join("");
+
+    // ข้อความสรุปนโยบายแบบกระชับ
+    const insight = document.getElementById("insightBox");
+    if (sumW < -200) {
+      insight.innerHTML = `<b>ข้อสังเกตเชิงนโยบาย:</b> การลดภาษีระดับนี้ทำให้เกิดความสูญเสียสวัสดิการสุทธิค่อนข้างสูง (<b>${fmt(sumW)} ล้านบาท</b>) เนื่องจากการเบี่ยงเบนทางการค้าและรายได้ภาษีรัฐที่หายไปมาก ควรพิจารณาทยอยลดภาษี (Phase-in) หรือกำหนดโควตาภาษี (TRQ)`;
+    } else if (sumW < 0) {
+      insight.innerHTML = `<b>ข้อสังเกตเชิงนโยบาย:</b> ผู้บริโภคได้ประโยชน์เพิ่ม <b>${fmt(sumCS)} ล้านบาท</b> แต่สวัสดิการสุทธิยังติดลบเล็กน้อย (<b>${fmt(sumW)} ล้านบาท</b>) การแยกเจรจารายสินค้าช่วยลดแรงกระแทกต่อผู้เลี้ยงสุกรและเกษตรกรได้ดีกว่าการลดเหลือ 0% พร้อมกัน`;
+    } else {
+      insight.innerHTML = `<b>ข้อสังเกตเชิงนโยบาย:</b> ยังไม่มีการเปลี่ยนแปลงหรือสวัสดิการสุทธิอยู่ในระดับสมดุล (<b>${fmt(sumW)} ล้านบาท</b>) ลองปรับแถบเลื่อนเพื่อเปรียบเทียบผลกระทบระหว่างผู้บริโภค เกษตรกร และภาครัฐ`;
+    }
+
+    renderChart(sumCS, sumPS, sumTR, sumW);
+  }
+
+  function renderChart(cs, ps, tr, w) {
+    const ctx = document.getElementById("welfareChart").getContext("2d");
+    const data = [cs, ps, tr, w];
+    const colors = [
+      "rgba(22, 163, 74, 0.85)",
+      "rgba(220, 38, 38, 0.85)",
+      "rgba(217, 119, 6, 0.85)",
+      w >= 0 ? "rgba(29, 78, 216, 0.85)" : "rgba(15, 23, 42, 0.85)"
+    ];
+    if (chartInstance) {
+      chartInstance.data.datasets[0].data = data;
+      chartInstance.data.datasets[0].backgroundColor = colors;
+      chartInstance.update();
+      return;
+    }
+    chartInstance = new Chart(ctx, {
+      type: "bar",
+      data: {
+        labels: ["ผู้บริโภค (ΔCS)", "ผู้ผลิต (ΔPS)", "รายได้รัฐ (ΔTR)", "สุทธิ (ΔW)"],
+        datasets: [{
+          label: "ล้านบาท",
+          data: data,
+          backgroundColor: colors,
+          borderRadius: 8
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { y: { beginAtZero: true } }
+      }
+    });
+  }
+
+  function initRatingButtons() {
+    const box = document.getElementById("ratingButtons");
+    box.innerHTML = Array.from({ length: 10 }, (_, i) => i + 1)
+      .map(n => `<button type="button" class="rate-btn" onclick="selectRating(${n}, this)">${n}</button>`)
+      .join("");
+  }
+
+  function selectRating(n, el) {
+    selectedScore = n;
+    document.querySelectorAll(".rate-btn").forEach(b => b.classList.remove("active"));
+    el.classList.add("active");
+  }
+
+  function submitEvaluation() {
+    if (!selectedScore) {
+      alert("กรุณาเลือกคะแนน 1–10 ก่อนกดส่งครับ");
+      return;
+    }
+    const comment = document.getElementById("userComment").value.trim();
+    const record = {
+      name: currentUser.name,
+      code: currentUser.code || "-",
+      score: selectedScore,
+      comment: comment || "-",
+      time: new Date().toLocaleString("th-TH")
+    };
+    const list = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    list.push(record);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+
+    document.getElementById("evalSuccess").classList.remove("hidden");
+    document.getElementById("userComment").value = "";
+  }
+
+  // ส่วนของ Admin ดูรายชื่อได้คนเดียว
+  function openAdmin() {
+    const pass = prompt("กรุณาใส่รหัสผ่าน Admin:");
+    if (pass !== ADMIN_PASS) {
+      if (pass !== null) alert("รหัสผ่านไม่ถูกต้อง");
+      return;
+    }
+    document.getElementById("gateSection").classList.add("hidden");
+    document.getElementById("mainApp").classList.add("hidden");
+    document.getElementById("adminPanel").classList.remove("hidden");
+    renderAdminTable();
+  }
+
+  function closeAdmin() {
+    document.getElementById("adminPanel").classList.add("hidden");
+    if (currentUser.name) {
+      document.getElementById("mainApp").classList.remove("hidden");
+    } else {
+      document.getElementById("gateSection").classList.remove("hidden");
+    }
+  }
+
+  function renderAdminTable() {
+    const list = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    const avg = list.length ? (list.reduce((s, r) => s + r.score, 0) / list.length).toFixed(2) : "-";
+    document.getElementById("adminSummary").textContent = `ผู้ประเมินทั้งหมด ${list.length} คน | คะแนนเฉลี่ย: ${avg} / 10`;
+    document.getElementById("adminTableBody").innerHTML = list.length
+      ? list.map(r => `
+        <tr>
+          <td>${r.name}</td>
+          <td>${r.code}</td>
+          <td><b>${r.score}</b></td>
+          <td>${r.comment}</td>
+          <td style="font-size:0.75rem;color:var(--muted);">${r.time}</td>
+        </tr>
+      `).join("")
+      : `<tr><td colspan="5" style="text-align:center;color:var(--muted);">ยังไม่มีผู้ประเมิน</td></tr>`;
+  }
+
+  function exportCSV() {
+    const list = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    if (!list.length) return alert("ยังไม่มีข้อมูลให้ส่งออก");
+    const header = "Name,StudentID,Score,Comment,Time\n";
+    const rows = list.map(r => `"${r.name}","${r.code}",${r.score},"${r.comment.replace(/"/g, '""')}","${r.time}"`).join("\n");
+    const blob = new Blob(["\uFEFF" + header + rows], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "art_dss_evaluations.csv";
+    a.click();
+  }
+
+  function clearRecords() {
+    if (!confirm("ต้องการลบรายชื่อและผลประเมินทั้งหมดใช่หรือไม่?")) return;
+    localStorage.removeItem(STORAGE_KEY);
+    renderAdminTable();
+  }
+</script>
+</body>
+</html>
