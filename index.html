@@ -349,6 +349,7 @@
   ];
 
   const ADMIN_PASS = "751408";
+  const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz5loSqK_-7SogsCIwUHHaGtyUpoWMsRJt1_IpoRw9nsO_E-9HTlgHixZUGvlwU4jvbYg/exec";
   const STORAGE_KEY = "art_dss_evaluations_v2";
 
   let cuts = [50, 50, 50, 50, 50];
@@ -467,7 +468,6 @@
 
     document.getElementById("detailBody").innerHTML = rows.join("");
 
-    // สรุปภาษาคนทั่วไปเข้าใจง่าย
     const diffBM = sumW - BM_50[3];
     let compareText = diffBM > 0.5
       ? `<b>ดีกว่า</b>เกณฑ์มาตรฐาน (ลด 50%) อยู่ <b>${fmt(diffBM).replace("+","")} ล้านบาท</b>`
@@ -565,9 +565,21 @@
       comment: comment || "-",
       time: new Date().toLocaleString("th-TH")
     };
+
+    // 1. บันทึกลงเครื่อง (สำหรับหน้า Admin ในเครื่องนี้)
     const list = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
     list.push(record);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+
+    // 2. ส่งข้อมูลเข้า Google Sheets แบบเรียลไทม์
+    if (GOOGLE_SCRIPT_URL && GOOGLE_SCRIPT_URL.startsWith("https://script.google.com")) {
+      fetch(GOOGLE_SCRIPT_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(record)
+      }).catch(() => {});
+    }
 
     document.getElementById("evalSuccess").classList.remove("hidden");
     document.getElementById("userComment").value = "";
