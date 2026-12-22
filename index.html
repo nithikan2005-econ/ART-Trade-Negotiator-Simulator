@@ -136,7 +136,7 @@
     .kpi .num { font-size: 1.15rem; font-weight: 700; margin-top: 2px; }
     .pos { color: var(--green); }
     .neg { color: var(--red); }
-    .chart-box { position: relative; height: 240px; width: 100%; margin-top: 8px; }
+    .chart-box { position: relative; height: 260px; width: 100%; margin-top: 8px; }
     .rating-grid {
       display: grid;
       grid-template-columns: repeat(5, 1fr);
@@ -163,6 +163,14 @@
     .note-box {
       background: #f0f9ff;
       border-left: 4px solid var(--primary);
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      margin-top: 12px;
+    }
+    .compare-box {
+      background: #fffbeb;
+      border-left: 4px solid var(--amber);
       padding: 10px 14px;
       border-radius: 8px;
       font-size: 0.88rem;
@@ -233,9 +241,9 @@
       <div id="slidersContainer"></div>
     </div>
 
-    <!-- สรุปผลลัพธ์ KPI -->
+    <!-- สรุปผลลัพธ์ KPI + กราฟเปรียบเทียบ Benchmark -->
     <div class="card">
-      <h2>ผลกระทบต่อสวัสดิการทางเศรษฐกิจ (ล้านบาท)</h2>
+      <h2>ผลกระทบเทียบกับ Benchmark (ล้านบาท)</h2>
       <div class="kpi-grid">
         <div class="kpi">
           <div class="label">ส่วนเกินผู้บริโภค (ΔCS)</div>
@@ -255,10 +263,12 @@
         </div>
       </div>
 
+      <p class="sub" style="margin: 6px 0 4px; font-size:0.84rem;">กราฟเปรียบเทียบระหว่าง <b>ค่าที่คุณเลือก</b> กับกรณีมาตรฐาน <b>ลด 50%</b> และ <b>ลดเหลือ 0%</b></p>
       <div class="chart-box">
         <canvas id="welfareChart"></canvas>
       </div>
 
+      <div class="compare-box" id="benchmarkBox"></div>
       <div class="note-box" id="insightBox"></div>
     </div>
 
@@ -328,7 +338,6 @@
 </div>
 
 <script>
-  // ข้อมูลฐานและผลจำลองอ้างอิงจากรายงานบทที่ 4 (เปรียบเทียบที่ 50% และ 100%)
   const PRODUCTS = [
     {
       hs: "0203.29",
@@ -367,7 +376,20 @@
     }
   ];
 
-  // รหัสผ่านสำหรับเข้าหน้า Admin (เปลี่ยนได้ตรงนี้)
+  // ค่า Benchmark มาตรฐาน (ผลรวมทั้ง 5 รายการ)
+  const BM_50 = {
+    cs: PRODUCTS.reduce((s, p) => s + p.cs50, 0),
+    ps: PRODUCTS.reduce((s, p) => s + p.ps50, 0),
+    tr: PRODUCTS.reduce((s, p) => s + p.tr50, 0),
+    w:  PRODUCTS.reduce((s, p) => s + p.w50, 0)
+  };
+  const BM_100 = {
+    cs: PRODUCTS.reduce((s, p) => s + p.cs100, 0),
+    ps: PRODUCTS.reduce((s, p) => s + p.ps100, 0),
+    tr: PRODUCTS.reduce((s, p) => s + p.tr100, 0),
+    w:  PRODUCTS.reduce((s, p) => s + p.w100, 0)
+  };
+
   const ADMIN_PASS = "751408";
   const STORAGE_KEY = "art_dss_evaluations_v1";
 
@@ -376,9 +398,8 @@
   let currentUser = { name: "", code: "" };
   let chartInstance = null;
 
-  // คำนวณแบบ Quadratic Interpolation ให้ตรงทั้ง 0%, 50%, 100%
   function interpQuad(x, y50, y100) {
-    const r = x / 50; // 0 to 2
+    const r = x / 50;
     if (r === 0) return 0;
     const a = (y100 - 2 * y50) / 2;
     const b = y50 - a;
@@ -430,7 +451,6 @@
   }
 
   function applySplitPreset() {
-    // ตรึงเนื้อสุกรและเครื่องใน, ลดเฉพาะพืชอาหารสัตว์
     cuts = [0, 0, 25, 50, 50];
     syncSliders();
   }
@@ -489,14 +509,21 @@
 
     document.getElementById("detailBody").innerHTML = rows.join("");
 
-    // ข้อความสรุปนโยบายแบบกระชับ
+    // สรุปเทียบกับ Benchmark
+    const diff50 = sumW - BM_50.w;
+    const diff0 = sumW - BM_100.w;
+    document.getElementById("benchmarkBox").innerHTML =
+      `<b>เปรียบเทียบสวัสดิการสุทธิ (ΔW):</b><br>` +
+      `• เทียบ Benchmark ลด 50% (<b>${fmt(BM_50.w)} ลบ.</b>): แพ็กเกจของคุณ <b>${diff50 >= 0 ? "ดีกว่า" : "แย่กว่า"} ${fmt(Math.abs(diff50)).replace("+","")} ล้านบาท</b><br>` +
+      `• เทียบ Benchmark ลดเหลือ 0% (<b>${fmt(BM_100.w)} ลบ.</b>): แพ็กเกจของคุณ <b>${diff0 >= 0 ? "ดีกว่า" : "แย่กว่า"} ${fmt(Math.abs(diff0)).replace("+","")} ล้านบาท</b>`;
+
     const insight = document.getElementById("insightBox");
     if (sumW < -200) {
-      insight.innerHTML = `<b>ข้อสังเกตเชิงนโยบาย:</b> การลดภาษีระดับนี้ทำให้เกิดความสูญเสียสวัสดิการสุทธิค่อนข้างสูง (<b>${fmt(sumW)} ล้านบาท</b>) เนื่องจากการเบี่ยงเบนทางการค้าและรายได้ภาษีรัฐที่หายไปมาก ควรพิจารณาทยอยลดภาษี (Phase-in) หรือกำหนดโควตาภาษี (TRQ)`;
+      insight.innerHTML = `<b>ข้อสังเกตเชิงนโยบาย:</b> การลดภาษีระดับนี้ทำให้เกิดความสูญเสียสวัสดิการสุทธิค่อนข้างสูง (<b>${fmt(sumW)} ล้านบาท</b>) ควรพิจารณาทยอยลดภาษี (Phase-in) หรือกำหนดโควตาภาษี (TRQ)`;
     } else if (sumW < 0) {
-      insight.innerHTML = `<b>ข้อสังเกตเชิงนโยบาย:</b> ผู้บริโภคได้ประโยชน์เพิ่ม <b>${fmt(sumCS)} ล้านบาท</b> แต่สวัสดิการสุทธิยังติดลบเล็กน้อย (<b>${fmt(sumW)} ล้านบาท</b>) การแยกเจรจารายสินค้าช่วยลดแรงกระแทกต่อผู้เลี้ยงสุกรและเกษตรกรได้ดีกว่าการลดเหลือ 0% พร้อมกัน`;
+      insight.innerHTML = `<b>ข้อสังเกตเชิงนโยบาย:</b> ผู้บริโภคได้ประโยชน์เพิ่ม <b>${fmt(sumCS)} ล้านบาท</b> แต่สวัสดิการสุทธิยังติดลบเล็กน้อย (<b>${fmt(sumW)} ล้านบาท</b>) การแยกเจรจารายสินค้าช่วยลดแรงกระแทกต่อเกษตรกรได้ดีกว่าการลดเหลือ 0% พร้อมกัน`;
     } else {
-      insight.innerHTML = `<b>ข้อสังเกตเชิงนโยบาย:</b> ยังไม่มีการเปลี่ยนแปลงหรือสวัสดิการสุทธิอยู่ในระดับสมดุล (<b>${fmt(sumW)} ล้านบาท</b>) ลองปรับแถบเลื่อนเพื่อเปรียบเทียบผลกระทบระหว่างผู้บริโภค เกษตรกร และภาครัฐ`;
+      insight.innerHTML = `<b>ข้อสังเกตเชิงนโยบาย:</b> สวัสดิการสุทธิอยู่ในระดับสมดุล (<b>${fmt(sumW)} ล้านบาท</b>) ลองปรับแถบเลื่อนเพื่อเปรียบเทียบผลกระทบระหว่างผู้บริโภค เกษตรกร และภาครัฐ`;
     }
 
     renderChart(sumCS, sumPS, sumTR, sumW);
@@ -504,34 +531,47 @@
 
   function renderChart(cs, ps, tr, w) {
     const ctx = document.getElementById("welfareChart").getContext("2d");
-    const data = [cs, ps, tr, w];
-    const colors = [
-      "rgba(22, 163, 74, 0.85)",
-      "rgba(220, 38, 38, 0.85)",
-      "rgba(217, 119, 6, 0.85)",
-      w >= 0 ? "rgba(29, 78, 216, 0.85)" : "rgba(15, 23, 42, 0.85)"
-    ];
+    const customData = [cs, ps, tr, w];
+    const bm50Data = [BM_50.cs, BM_50.ps, BM_50.tr, BM_50.w];
+    const bm100Data = [BM_100.cs, BM_100.ps, BM_100.tr, BM_100.w];
+
     if (chartInstance) {
-      chartInstance.data.datasets[0].data = data;
-      chartInstance.data.datasets[0].backgroundColor = colors;
+      chartInstance.data.datasets[0].data = customData;
       chartInstance.update();
       return;
     }
+
     chartInstance = new Chart(ctx, {
       type: "bar",
       data: {
         labels: ["ผู้บริโภค (ΔCS)", "ผู้ผลิต (ΔPS)", "รายได้รัฐ (ΔTR)", "สุทธิ (ΔW)"],
-        datasets: [{
-          label: "ล้านบาท",
-          data: data,
-          backgroundColor: colors,
-          borderRadius: 8
-        }]
+        datasets: [
+          {
+            label: "ค่าที่คุณเลือก",
+            data: customData,
+            backgroundColor: "rgba(29, 78, 216, 0.9)",
+            borderRadius: 6
+          },
+          {
+            label: "Benchmark ลด 50%",
+            data: bm50Data,
+            backgroundColor: "rgba(245, 158, 11, 0.75)",
+            borderRadius: 6
+          },
+          {
+            label: "Benchmark ลดเหลือ 0%",
+            data: bm100Data,
+            backgroundColor: "rgba(100, 116, 139, 0.6)",
+            borderRadius: 6
+          }
+        ]
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        plugins: { legend: { display: false } },
+        plugins: {
+          legend: { position: "top", labels: { boxWidth: 12, font: { size: 12 } } }
+        },
         scales: { y: { beginAtZero: true } }
       }
     });
@@ -571,7 +611,6 @@
     document.getElementById("userComment").value = "";
   }
 
-  // ส่วนของ Admin ดูรายชื่อได้คนเดียว
   function openAdmin() {
     const pass = prompt("กรุณาใส่รหัสผ่าน Admin:");
     if (pass !== ADMIN_PASS) {
